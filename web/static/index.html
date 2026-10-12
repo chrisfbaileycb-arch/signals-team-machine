@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Signals Team Platform</title>
+  <!-- Tailwind CSS & Lucide Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            },
+            panel: '#0f172a',
+            surface: '#1e293b',
+            border: '#334155'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="bg-panel text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-emerald-500 selection:text-white">
+
+  <!-- ==================== AUTH GATE MODAL ==================== -->
+  <div id="authGate" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-surface border border-border w-full max-w-md rounded-2xl p-8 shadow-2xl space-y-6">
+      <div class="text-center space-y-2">
+        <div class="inline-flex p-3 bg-emerald-500/10 text-emerald-400 rounded-xl border border-emerald-500/20">
+          <i data-lucide="shield-check" class="w-8 h-8"></i>
+        </div>
+        <h2 class="text-2xl font-bold tracking-tight">Protected Platform Gate</h2>
+        <p class="text-sm text-slate-400">Enter master password to access your cloud deployment.</p>
+      </div>
+
+      <form id="authForm" class="space-y-4" onsubmit="handleLogin(event)">
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Master Password</label>
+          <input type="password" id="masterPassword" required placeholder="••••••••••••"
+                 class="w-full bg-slate-900 border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
+        </div>
+        <div id="authError" class="hidden text-xs text-rose-400 font-medium"></div>
+        <button type="submit" id="loginBtn"
+                class="w-full bg-emerald-600 hover:bg-emerald-500 transition text-white font-semibold py-3 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/30">
+          <i data-lucide="unlock" class="w-4 h-4"></i> Unlock Platform
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APPLICATION ==================== -->
+  <header class="border-b border-border bg-surface/70 backdrop-blur sticky top-0 z-30 px-6 py-3.5 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="p-2 bg-emerald-500/20 text-emerald-400 rounded-lg">
+        <i data-lucide="bot" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h1 class="text-base font-bold tracking-tight flex items-center gap-2">
+          Signals Team
+          <span class="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Render Live</span>
+        </h1>
+      </div>
+    </div>
+
+    <!-- Central Tabs -->
+    <nav class="flex items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-border">
+      <button onclick="switchTab('studio')" id="tab-studio" class="tab-btn active px-3.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-2 bg-surface text-white">
+        <i data-lucide="play-circle" class="w-3.5 h-3.5 text-emerald-400"></i> Studio
+      </button>
+      <button onclick="switchTab('skills')" id="tab-skills" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-2 text-slate-400 hover:text-white">
+        <i data-lucide="boxes" class="w-3.5 h-3.5 text-sky-400"></i> Skills & Recommender
+      </button>
+      <button onclick="switchTab('scheduler')" id="tab-scheduler" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-2 text-slate-400 hover:text-white">
+        <i data-lucide="calendar" class="w-3.5 h-3.5 text-indigo-400"></i> Scheduler
+      </button>
+      <button onclick="switchTab('mcp')" id="tab-mcp" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-2 text-slate-400 hover:text-white">
+        <i data-lucide="cpu" class="w-3.5 h-3.5 text-amber-400"></i> MCP Connectors
+      </button>
+      <button onclick="switchTab('preview')" id="tab-preview" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-2 text-slate-400 hover:text-white">
+        <i data-lucide="layout" class="w-3.5 h-3.5 text-purple-400"></i> Dev Preview
+      </button>
+    </nav>
+
+    <!-- Model Status & Mode Switcher -->
+    <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2 bg-slate-900 border border-border px-3 py-1.5 rounded-xl text-xs">
+        <span class="text-slate-400 text-[11px]">Mode:</span>
+        <button onclick="toggleModelMode('cloud')" id="modeCloud" class="px-2 py-0.5 rounded font-semibold transition bg-emerald-600 text-white">Cloud API</button>
+        <button onclick="toggleModelMode('local')" id="modeLocal" class="px-2 py-0.5 rounded font-semibold transition text-slate-400 hover:text-white">Home Local</button>
+      </div>
+      <button onclick="logout()" title="Lock Platform" class="p-2 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-slate-800 transition">
+        <i data-lucide="log-out" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT PANELS ==================== -->
+  <main class="flex-1 p-6 max-w-7xl w-full mx-auto">
+
+    <!-- 1. STUDIO PANEL -->
+    <section id="panel-studio" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Configuration Column -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-surface border border-border rounded-2xl p-5 space-y-4">
+            <h2 class="text-sm font-semibold flex items-center gap-2 text-white">
+              <i data-lucide="sliders" class="w-4 h-4 text-emerald-400"></i> Task Configuration
+            </h2>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Task Instructions</label>
+              <textarea id="taskPrompt" rows="4" placeholder="e.g. Browser agent to parse CSV files from one screen to another..."
+                        class="w-full bg-slate-900 border border-border rounded-xl p-3 text-xs focus:outline-none focus:border-emerald-500 font-sans"></textarea>
+            </div>
+
+            <!-- Provider Selection -->
+            <div>
+              <label for="providerSelect" class="block text-xs font-semibold text-slate-300 mb-1">Execution Engine / Provider</label>
+              <select id="providerSelect" onchange="handleProviderChange(this.value)" class="w-full bg-slate-900 border border-border rounded-xl text-xs px-3 py-2.5 focus:outline-none focus:border-emerald-500 text-slate-200">
+                <option value="antigravity" selected>Antigravity Agent Key (Native Execution)</option>
+                <option value="groq">Groq (Fast Open Models)</option>
+                <option value="gemini">Google Gemini</option>
+                <option value="claude">Anthropic Claude</option>
+                <option value="local">Home Local Engine (Ollama/LM Studio)</option>
+              </select>
+            </div>
+
+            <!-- Ephemeral Key Input -->
+            <div id="keyContainer" class="p-4 rounded-xl bg-slate-900/90 border border-emerald-500/20 space-y-2">
+              <div class="flex items-center justify-between">
+                <label for="taskApiKey" class="text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
+                  <i data-lucide="key" class="w-3.5 h-3.5"></i> Ephemeral Session / API Key
+                </label>
+                <span class="text-[10px] text-slate-400 bg-slate-800 px-2 py-0.5 rounded">Auto-Wiped</span>
+              </div>
+              <input 
+                type="password" 
+                id="taskApiKey" 
+                class="w-full bg-surface border border-border rounded-lg text-xs px-3 py-2 text-slate-200 focus:outline-none focus:border-emerald-500" 
+                placeholder="Paste Antigravity key or model API key (Auto-wiped on submit)" 
+                autocomplete="off"
+              />
+              <p class="text-[10px] text-slate-400 leading-tight">
+                🔒 Key is transmitted once over TLS, used in isolated memory, and purged immediately.
+              </p>
+            </div>
+
+            <div id="localCredBox" class="hidden p-4 rounded-xl bg-slate-900/90 border border-sky-500/20 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-sky-400 flex items-center gap-1.5">
+                  <i data-lucide="laptop" class="w-3.5 h-3.5"></i> Home PC Model (ChromeOS / LAN)
+                </span>
+                <span class="text-[10px] text-sky-400/80 bg-sky-950/40 px-2 py-0.5 rounded">Direct Loopback</span>
+              </div>
+              <div class="space-y-2">
+                <input type="text" id="localEndpoint" value="http://localhost:11434/v1" placeholder="Ollama / LM Studio URL"
+                       class="w-full bg-surface border border-border rounded-lg text-xs px-3 py-2">
+                <input type="text" id="localModelName" value="llama3.2" placeholder="Model name (e.g. llama3.2, mistral)"
+                       class="w-full bg-surface border border-border rounded-lg text-xs px-3 py-2">
+              </div>
+            </div>
+
+            <!-- Skills & MCP Selector -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-medium text-slate-400">Attached Skills</label>
+                <button onclick="switchTab('skills')" class="text-[11px] text-sky-400 hover:underline">Manage Skills</button>
+              </div>
+              <div id="attachedSkillsList" class="flex flex-wrap gap-1.5 min-h-[32px] p-2 bg-slate-900 border border-border rounded-xl">
+                <span class="text-[11px] text-slate-500 italic">No custom skills attached. Recommend one below!</span>
+              </div>
+            </div>
+
+            <button onclick="runTask()" id="executeBtn"
+                    class="w-full bg-emerald-600 hover:bg-emerald-500 transition text-white font-semibold py-3 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/30 text-xs">
+              <i data-lucide="play" class="w-4 h-4"></i> Run Agent Workflow
+            </button>
+          </div>
+        </div>
+
+        <!-- Real-Time Log & Output Column -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-surface border border-border rounded-2xl p-5 flex flex-col h-[520px]">
+            <div class="flex items-center justify-between pb-3 border-b border-border">
+              <span class="text-xs font-semibold text-white flex items-center gap-2">
+                <i data-lucide="terminal" class="w-4 h-4 text-emerald-400"></i> Execution Monitor
+              </span>
+              <span id="runStatusBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400">Idle</span>
+            </div>
+
+            <div id="logsConsole" class="flex-1 overflow-y-auto font-mono text-[11px] p-3 space-y-1.5 text-slate-300">
+              <div class="text-slate-500">// Ready. Configure task and click "Run Agent Workflow".</div>
+            </div>
+
+            <!-- Output Box -->
+            <div class="pt-3 border-t border-border">
+              <label class="block text-[11px] font-semibold text-slate-400 mb-1">Final Result Output</label>
+              <div id="resultOutput" class="h-24 overflow-y-auto bg-slate-900 border border-border rounded-xl p-3 text-xs text-slate-200 whitespace-pre-wrap font-sans">
+                Awaiting run...
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. SKILLS & RECOMMENDER PANEL -->
+    <section id="panel-skills" class="tab-panel hidden space-y-6">
+      <!-- Top: Upload & Import Sources -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bg-surface border border-border rounded-2xl p-5 space-y-3">
+          <h3 class="text-sm font-semibold flex items-center gap-2">
+            <i data-lucide="upload-cloud" class="w-4 h-4 text-sky-400"></i> Upload Skill Repository Archive
+          </h3>
+          <p class="text-xs text-slate-400">Upload a packaged .zip or .tar.gz containing agent skills with SKILL.md files.</p>
+          <input type="file" id="skillZipInput" accept=".zip,.tar.gz,.tgz" class="block w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-sky-500/10 file:text-sky-400 hover:file:bg-sky-500/20">
+          <button onclick="uploadSkillZip()" class="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-semibold transition">Upload Repository</button>
+        </div>
+
+        <div class="bg-surface border border-border rounded-2xl p-5 space-y-3">
+          <h3 class="text-sm font-semibold flex items-center gap-2">
+            <i data-lucide="github" class="w-4 h-4 text-white"></i> Import from GitHub
+          </h3>
+          <p class="text-xs text-slate-400">Connect to any GitHub repository containing skill sets.</p>
+          <input type="text" id="ghRepoUrl" placeholder="https://github.com/owner/agent-skills" class="w-full bg-slate-900 border border-border rounded-xl px-3 py-2 text-xs">
+          <input type="password" id="ghToken" placeholder="GitHub Token (Optional for private repos)" class="w-full bg-slate-900 border border-border rounded-xl px-3 py-2 text-xs">
+          <button onclick="importGitHubRepo()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-border text-white rounded-xl text-xs font-semibold transition">Import GitHub Repo</button>
+        </div>
+      </div>
+
+      <!-- Multi-Repo Skill Comparative Recommender -->
+      <div class="bg-surface border border-border rounded-2xl p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold flex items-center gap-2 text-emerald-400">
+              <i data-lucide="sparkles" class="w-5 h-5"></i> Multi-Repository Skill Recommender
+            </h3>
+            <p class="text-xs text-slate-400 mt-1">
+              Give a workflow objective (e.g. "Browser agent to parse CSV files between screens"). The engine audits candidate skills across all repositories and recommends the best match.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <input type="text" id="recommenderQuery" value="Browser agent to parse CSV files from one screen to another"
+                 class="flex-1 bg-slate-900 border border-border rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:border-emerald-500">
+          <button onclick="evaluateAndCompareSkills()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-2 shadow-lg shadow-emerald-900/30">
+            <i data-lucide="search" class="w-4 h-4"></i> Evaluate & Recommend
+          </button>
+        </div>
+
+        <!-- Recommendation Banner -->
+        <div id="recommenderWinnerBox" class="hidden p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase text-emerald-400 flex items-center gap-1.5">
+              <i data-lucide="award" class="w-4 h-4"></i> Recommended Winner: <span id="winnerSkillName"></span>
+            </span>
+            <button onclick="equipRecommendedSkill()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold px-3 py-1 rounded-lg">
+              Equip to Studio Agent
+            </button>
+          </div>
+          <p id="winnerReason" class="text-xs text-slate-300 leading-relaxed"></p>
+        </div>
+
+        <!-- Comparative Matrix Table -->
+        <div class="overflow-x-auto rounded-xl border border-border">
+          <table class="w-full text-left text-xs text-slate-300">
+            <thead class="bg-slate-900/80 text-[11px] uppercase text-slate-400 border-b border-border">
+              <tr>
+                <th class="px-4 py-3">Skill / Package</th>
+                <th class="px-4 py-3">Repository</th>
+                <th class="px-4 py-3">Score</th>
+                <th class="px-4 py-3">Tools & Capabilities</th>
+                <th class="px-4 py-3">Strengths & Trade-offs</th>
+                <th class="px-4 py-3">Action</th>
+              </tr>
+            </thead>
+            <tbody id="skillsComparisonBody" class="divide-y divide-border">
+              <tr>
+                <td colspan="6" class="px-4 py-6 text-center text-slate-500 italic">
+                  Click "Evaluate & Recommend" to review skills across your repositories.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. SCHEDULER PANEL -->
+    <section id="panel-scheduler" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- New Schedule Form -->
+        <div class="lg:col-span-5 bg-surface border border-border rounded-2xl p-5 space-y-4">
+          <h3 class="text-sm font-semibold flex items-center gap-2 text-indigo-400">
+            <i data-lucide="clock" class="w-4 h-4"></i> New Workflow Schedule
+          </h3>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Workflow Name</label>
+            <input type="text" id="schedName" placeholder="e.g. Daily CSV Parsing & Screen Transfer"
+                   class="w-full bg-slate-900 border border-border rounded-xl px-3 py-2 text-xs">
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Task Instructions</label>
+            <textarea id="schedPrompt" rows="3" placeholder="Task to execute automatically on schedule..."
+                      class="w-full bg-slate-900 border border-border rounded-xl p-3 text-xs"></textarea>
+          </div>
+
+          <!-- Days of Week Selector -->
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-2">Days of the Week</label>
+            <div class="grid grid-cols-7 gap-1 text-center text-xs">
+              <label class="cursor-pointer"><input type="checkbox" name="schedDay" value="mon" checked class="hidden peer"><span class="block py-1.5 rounded-lg border border-border peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-500">Mon</span></label>
+              <label class="cursor-pointer"><input type="checkbox" name="schedDay" value="tue" checked class="hidden peer"><span class="block py-1.5 rounded-lg border border-border peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-500">Tue</span></label>
+              <label class="cursor-pointer"><input type="checkbox" name="schedDay" value="wed" checked class="hidden peer"><span class="block py-1.5 rounded-lg border border-border peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-500">Wed</span></label>
+              <label class="cursor-pointer"><input type="checkbox" name="schedDay" value="thu" checked class="hidden peer"><span class="block py-1.5 rounded-lg border border-border peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-500">Thu</span></label>
+              <label class="cursor-pointer"><input type="checkbox" name="schedDay" value="fri" checked class="hidden peer"><span class="block py-1.5 rounded-lg border border-border peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-500">Fri</span></label>
+              <label class="cursor-pointer"><input type="checkbox" name="schedDay" value="sat" class="hidden peer"><span class="block py-1.5 rounded-lg border border-border peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-500">Sat</span></label>
+              <label class="cursor-pointer"><input type="checkbox" name="schedDay" value="sun" class="hidden peer"><span class="block py-1.5 rounded-lg border border-border peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-500">Sun</span></label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Start Time (Daily)</label>
+              <input type="time" id="schedStartTime" value="09:00" class="w-full bg-slate-900 border border-border rounded-xl px-3 py-2 text-xs">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">End Time (Daily)</label>
+              <input type="time" id="schedEndTime" value="17:00" class="w-full bg-slate-900 border border-border rounded-xl px-3 py-2 text-xs">
+            </div>
+          </div>
+
+          <button onclick="createSchedule()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 rounded-xl text-xs transition">
+            Save Schedule
+          </button>
+        </div>
+
+        <!-- Schedules Table -->
+        <div class="lg:col-span-7 bg-surface border border-border rounded-2xl p-5 space-y-4">
+          <h3 class="text-sm font-semibold flex items-center justify-between">
+            <span class="flex items-center gap-2 text-white"><i data-lucide="list-todo" class="w-4 h-4 text-indigo-400"></i> Configured Schedules</span>
+            <button onclick="loadSchedules()" class="text-xs text-indigo-400 hover:underline">Refresh</button>
+          </h3>
+          <div class="overflow-x-auto rounded-xl border border-border">
+            <table class="w-full text-left text-xs text-slate-300">
+              <thead class="bg-slate-900/80 text-[11px] uppercase text-slate-400 border-b border-border">
+                <tr>
+                  <th class="px-4 py-3">Schedule</th>
+                  <th class="px-4 py-3">Days</th>
+                  <th class="px-4 py-3">Time Window</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="schedulesTableBody" class="divide-y divide-border">
+                <tr><td colspan="5" class="px-4 py-4 text-center text-slate-500">Loading schedules...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. MCP CONNECTORS PANEL -->
+    <section id="panel-mcp" class="tab-panel hidden space-y-6">
+      <div class="bg-surface border border-border rounded-2xl p-6 space-y-4">
+        <h3 class="text-base font-bold flex items-center gap-2 text-amber-400">
+          <i data-lucide="cpu" class="w-5 h-5"></i> Model Context Protocol (MCP) Connectors
+        </h3>
+        <p class="text-xs text-slate-400">
+          MCP empowers your agents with real execution tools (e.g. interacting with GitHub, automating browser sessions, executing database queries) instead of passive text prompts.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2" id="mcpCardsContainer">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. DEV PREVIEW PANEL -->
+    <section id="panel-preview" class="tab-panel hidden space-y-4">
+      <div class="bg-surface border border-border rounded-2xl p-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="p-2 bg-purple-500/20 text-purple-400 rounded-lg">
+            <i data-lucide="layout" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white">Sandboxed Visual Dev Preview</h3>
+            <p class="text-[11px] text-slate-400">Live preview of web apps, HTML, and CSV dashboards built by agents.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="previewSelect" onchange="changePreviewFrame(this.value)" class="bg-slate-900 border border-border rounded-lg text-xs px-3 py-1.5 text-slate-200">
+            <option value="/api/preview/render/demo-app">Demo: CSV Data Transfer App</option>
+          </select>
+          <button onclick="refreshPreviewFrame()" class="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs">
+            <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Preview Iframe -->
+      <div class="bg-slate-950 border border-border rounded-2xl overflow-hidden shadow-2xl h-[650px] relative">
+        <iframe id="previewIframe" src="/api/preview/render/demo-app" sandbox="allow-scripts allow-forms" class="w-full h-full border-0"></iframe>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FRONTEND CLIENT LOGIC ==================== -->
+  <script>
+    let authToken = localStorage.getItem('crewai_token') || '';
+    let currentModelMode = 'cloud';
+    let attachedSkills = ['csv-browser-sync'];
+
+    // Initialize Lucide Icons
+    function updateIcons() {
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // Auth Handling
+    async function checkAuth() {
+      if (!authToken) {
+        document.getElementById('authGate').classList.remove('hidden');
+        return;
+      }
+      try {
+        const res = await fetch('/api/auth/status', {
+          headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        const data = await res.json();
+        if (data.authenticated) {
+          document.getElementById('authGate').classList.add('hidden');
+          initDashboard();
+        } else {
+          document.getElementById('authGate').classList.remove('hidden');
+        }
+      } catch (e) {
+        document.getElementById('authGate').classList.remove('hidden');
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const pwd = document.getElementById('masterPassword').value;
+      const errBox = document.getElementById('authError');
+      errBox.classList.add('hidden');
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: pwd })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          authToken = data.token;
+          localStorage.setItem('crewai_token', authToken);
+          document.getElementById('authGate').classList.add('hidden');
+          initDashboard();
+        } else {
+          errBox.textContent = 'Invalid master password. Please check your Render APP_PASSWORD.';
+          errBox.classList.remove('hidden');
+        }
+      } catch (err) {
+        errBox.textContent = 'Connection error. Please try again.';
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('crewai_token');
+      authToken = '';
+      document.getElementById('authGate').classList.remove('hidden');
+    }
+
+    // Tabs
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-surface', 'text-white');
+        btn.classList.add('text-slate-400');
+      });
+      document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
+
+      const activeBtn = document.getElementById(`tab-${tabName}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-surface', 'text-white');
+        activeBtn.classList.remove('text-slate-400');
+      }
+      const activePanel = document.getElementById(`panel-${tabName}`);
+      if (activePanel) activePanel.classList.remove('hidden');
+      updateIcons();
+    }
+
+    // Model Mode Toggle
+    function toggleModelMode(mode) {
+      currentModelMode = mode;
+      const cloudBtn = document.getElementById('modeCloud');
+      const localBtn = document.getElementById('modeLocal');
+      const cloudBox = document.getElementById('cloudCredBox');
+      const localBox = document.getElementById('localCredBox');
+
+      if (mode === 'cloud') {
+        cloudBtn.className = 'px-2 py-0.5 rounded font-semibold transition bg-emerald-600 text-white';
+        localBtn.className = 'px-2 py-0.5 rounded font-semibold transition text-slate-400 hover:text-white';
+        cloudBox.classList.remove('hidden');
+        localBox.classList.add('hidden');
+      } else {
+        localBtn.className = 'px-2 py-0.5 rounded font-semibold transition bg-sky-600 text-white';
+        cloudBtn.className = 'px-2 py-0.5 rounded font-semibold transition text-slate-400 hover:text-white';
+        localBox.classList.remove('hidden');
+        cloudBox.classList.add('hidden');
+      }
+      updateIcons();
+    }
+
+    function handleProviderChange(val) {
+      const localBox = document.getElementById('localCredBox');
+      const keyContainer = document.getElementById('keyContainer');
+      if (val === 'local') {
+        localBox.classList.remove('hidden');
+        keyContainer.classList.add('hidden');
+      } else {
+        localBox.classList.add('hidden');
+        keyContainer.classList.remove('hidden');
+      }
+      updateIcons();
+    }
+
+    // Execution Logic with Immediate Ephemeral Key Wiping
+    async function runTask() {
+      const provider = document.getElementById("providerSelect").value;
+      const keyInput = document.getElementById("taskApiKey");
+      const keyValue = keyInput.value.trim();
+      const instructions = document.getElementById("taskPrompt").value.trim();
+
+      if (!instructions) {
+        alert("Please enter task instructions.");
+        return;
+      }
+
+      // IMMEDIATELY clear input field from UI
+      keyInput.value = "";
+
+      const runBtn = document.getElementById("executeBtn");
+      const statusBadge = document.getElementById("runStatusBadge");
+      const consoleBox = document.getElementById("logsConsole");
+      const resultBox = document.getElementById("resultOutput");
+
+      runBtn.disabled = true;
+      runBtn.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Executing Task...';
+      statusBadge.textContent = "Running";
+      statusBadge.className = "text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-400";
+      consoleBox.innerHTML = "";
+      resultBox.textContent = "Agent is processing...";
+      updateIcons();
+
+      const payload = {
+        provider: provider,
+        antigravity_key: provider === "antigravity" ? keyValue : "",
+        api_key: provider !== "antigravity" ? keyValue : "",
+        instructions: instructions,
+        prompt: instructions,
+        model_mode: provider === "local" ? "local" : "cloud",
+        local_endpoint: document.getElementById("localEndpoint").value,
+        local_model_name: document.getElementById("localModelName").value,
+        selected_skills: attachedSkills,
+        selected_mcp_servers: ["browser-mcp"]
+      };
+
+      try {
+        const res = await fetch("/api/execute", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${authToken}`
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+
+        // Print Logs
+        if (data.logs) {
+          data.logs.forEach(l => {
+            const row = document.createElement("div");
+            row.innerHTML = `<span class="text-slate-500">[${l.timestamp}]</span> <span class="text-emerald-400">[${l.stage}]</span> ${l.message}`;
+            consoleBox.appendChild(row);
+          });
+        }
+        consoleBox.scrollTop = consoleBox.scrollHeight;
+
+        if (res.ok && data.status === "success") {
+          statusBadge.textContent = "Completed";
+          statusBadge.className = "text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400";
+          resultBox.textContent = data.result || data.output;
+        } else {
+          statusBadge.textContent = "Failed";
+          statusBadge.className = "text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-400";
+          resultBox.textContent = data.detail || data.output || "Execution encountered an error.";
+        }
+      } catch (err) {
+        statusBadge.textContent = "Network Error";
+        statusBadge.className = "text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-400";
+        resultBox.textContent = err.message;
+      } finally {
+        runBtn.disabled = false;
+        runBtn.innerHTML = '<i data-lucide="play" class="w-4 h-4"></i> Run Agent Workflow';
+        updateIcons();
+      }
+    }
+
+    // Skills & Recommender
+    async function evaluateAndCompareSkills() {
+      const query = document.getElementById('recommenderQuery').value.trim();
+      const tbody = document.getElementById('skillsComparisonBody');
+      tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-4 text-center text-slate-400">Auditing repositories and scoring candidate skills...</td></tr>';
+
+      try {
+        const res = await fetch('/api/skills/compare-and-recommend', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${authToken}`
+          },
+          body: JSON.stringify({ workflow_prompt: query })
+        });
+        const data = await res.json();
+
+        // Render Winner Box
+        const winnerBox = document.getElementById('recommenderWinnerBox');
+        if (data.recommended_skill) {
+          winnerBox.classList.remove('hidden');
+          document.getElementById('winnerSkillName').textContent = `${data.recommended_skill} (${data.recommended_repo})`;
+          document.getElementById('winnerReason').textContent = data.recommendation_reason;
+          window.lastRecommendedSkill = data.recommended_skill;
+        } else {
+          winnerBox.classList.add('hidden');
+        }
+
+        // Render Comparison Table
+        tbody.innerHTML = '';
+        if (!data.comparison_matrix || data.comparison_matrix.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-4 text-center text-slate-500 italic">No skills cataloged yet. Upload a repository or import from GitHub above.</td></tr>';
+          return;
+        }
+
+        data.comparison_matrix.forEach(c => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-800/40 transition';
+          tr.innerHTML = `
+            <td class="px-4 py-3 font-semibold text-white">${c.skill_name}</td>
+            <td class="px-4 py-3 text-slate-400 font-mono text-[11px]">${c.repo_name}</td>
+            <td class="px-4 py-3">
+              <span class="px-2 py-0.5 rounded font-bold ${c.relevance_score >= 75 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-700 text-slate-300'}">${c.relevance_score}%</span>
+            </td>
+            <td class="px-4 py-3 text-slate-300">
+              <div class="text-[11px]">${c.matched_capabilities.join(', ') || 'General automation'}</div>
+              <div class="text-[10px] text-slate-500 font-mono mt-0.5">Tools: ${c.allowed_tools.join(', ') || 'standard'}</div>
+            </td>
+            <td class="px-4 py-3 text-[11px]">
+              <span class="text-emerald-400 font-medium">✓ ${c.pros[0] || 'Standard execution'}</span><br>
+              <span class="text-slate-400">✗ ${c.cons[0] || 'None identified'}</span>
+            </td>
+            <td class="px-4 py-3">
+              <button onclick="equipSpecificSkill('${c.skill_name}')" class="px-2.5 py-1 bg-surface border border-border hover:border-emerald-500 rounded text-[11px] text-slate-200 hover:text-emerald-400 transition">
+                Equip
+              </button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-4 text-center text-rose-400">Error: ${err.message}</td></tr>`;
+      }
+      updateIcons();
+    }
+
+    function equipRecommendedSkill() {
+      if (window.lastRecommendedSkill) {
+        equipSpecificSkill(window.lastRecommendedSkill);
+        switchTab('studio');
+      }
+    }
+
+    function equipSpecificSkill(skillName) {
+      if (!attachedSkills.includes(skillName)) {
+        attachedSkills.push(skillName);
+      }
+      renderAttachedSkills();
+    }
+
+    function renderAttachedSkills() {
+      const container = document.getElementById('attachedSkillsList');
+      container.innerHTML = '';
+      if (attachedSkills.length === 0) {
+        container.innerHTML = '<span class="text-[11px] text-slate-500 italic">No custom skills attached.</span>';
+        return;
+      }
+      attachedSkills.forEach(s => {
+        const badge = document.createElement('span');
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-lg text-xs';
+        badge.innerHTML = `<span>${s}</span><button onclick="removeSkill('${s}')" class="hover:text-rose-400">&times;</button>`;
+        container.appendChild(badge);
+      });
+    }
+
+    function removeSkill(s) {
+      attachedSkills = attachedSkills.filter(x => x !== s);
+      renderAttachedSkills();
+    }
+
+    // Repository Upload
+    async function uploadSkillZip() {
+      const fileInput = document.getElementById('skillZipInput');
+      if (!fileInput.files[0]) {
+        alert('Please choose a .zip file to upload.');
+        return;
+      }
+      const formData = new FormData();
+      formData.append('file', fileInput.files[0]);
+
+      try {
+        const res = await fetch('/api/skills/upload', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${authToken}` },
+          body: formData
+        });
+        if (res.ok) {
+          const repo = await res.json();
+          alert(`Successfully uploaded repository '${repo.name}' with ${repo.skill_count} skills!`);
+          evaluateAndCompareSkills();
+        } else {
+          alert('Upload failed.');
+        }
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    // GitHub Import
+    async function importGitHubRepo() {
+      const url = document.getElementById('ghRepoUrl').value.trim();
+      const token = document.getElementById('ghToken').value.trim();
+      if (!url) {
+        alert('Please enter a GitHub repository URL.');
+        return;
+      }
+      try {
+        const res = await fetch('/api/skills/github', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${authToken}`
+          },
+          body: JSON.stringify({ repo_url: url, github_token: token || null })
+        });
+        if (res.ok) {
+          const repo = await res.json();
+          alert(`Successfully imported GitHub repository '${repo.name}'!`);
+          evaluateAndCompareSkills();
+        } else {
+          alert('GitHub import failed.');
+        }
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    // Scheduler Management
+    async function loadSchedules() {
+      const tbody = document.getElementById('schedulesTableBody');
+      try {
+        const res = await fetch('/api/schedules', {
+          headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        const schedules = await res.json();
+        tbody.innerHTML = '';
+        if (schedules.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-4 text-center text-slate-500">No schedules created yet.</td></tr>';
+          return;
+        }
+        schedules.forEach(s => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-800/40 transition';
+          tr.innerHTML = `
+            <td class="px-4 py-3">
+              <div class="font-semibold text-white">${s.name}</div>
+              <div class="text-[10px] text-slate-400 truncate max-w-xs">${s.task_prompt}</div>
+            </td>
+            <td class="px-4 py-3 uppercase text-[11px] font-mono text-indigo-300">${s.days_of_week.join(', ')}</td>
+            <td class="px-4 py-3 font-mono text-xs text-slate-300">${s.start_time} - ${s.end_time}</td>
+            <td class="px-4 py-3">
+              <span class="px-2 py-0.5 rounded text-[11px] ${s.active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-700 text-slate-400'}">
+                ${s.active ? 'Active' : 'Paused'}
+              </span>
+            </td>
+            <td class="px-4 py-3 space-x-2">
+              <button onclick="triggerSchedule('${s.id}')" class="px-2 py-1 bg-indigo-600/30 hover:bg-indigo-600 text-indigo-300 hover:text-white rounded text-[10px] font-semibold transition">Trigger</button>
+              <button onclick="deleteSchedule('${s.id}')" class="px-2 py-1 bg-rose-600/20 hover:bg-rose-600 text-rose-400 hover:text-white rounded text-[10px] font-semibold transition">Delete</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-4 text-center text-rose-400">Failed to load schedules: ${e.message}</td></tr>`;
+      }
+      updateIcons();
+    }
+
+    async function createSchedule() {
+      const name = document.getElementById('schedName').value.trim();
+      const prompt = document.getElementById('schedPrompt').value.trim();
+      if (!name || !prompt) {
+        alert('Please fill out workflow name and instructions.');
+        return;
+      }
+      const days = Array.from(document.querySelectorAll('input[name="schedDay"]:checked')).map(cb => cb.value);
+      const start = document.getElementById('schedStartTime').value;
+      const end = document.getElementById('schedEndTime').value;
+
+      try {
+        const res = await fetch('/api/schedules', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${authToken}`
+          },
+          body: JSON.stringify({
+            name: name,
+            task_prompt: prompt,
+            days_of_week: days,
+            start_time: start,
+            end_time: end,
+            model_provider: currentModelMode
+          })
+        });
+        if (res.ok) {
+          alert('Schedule saved successfully!');
+          document.getElementById('schedName').value = '';
+          document.getElementById('schedPrompt').value = '';
+          loadSchedules();
+        }
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function triggerSchedule(id) {
+      await fetch(`/api/schedules/${id}/trigger`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${authToken}` }
+      });
+      alert('Scheduled workflow triggered on-demand!');
+      loadSchedules();
+    }
+
+    async function deleteSchedule(id) {
+      if (!confirm('Are you sure you want to delete this schedule?')) return;
+      await fetch(`/api/schedules/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${authToken}` }
+      });
+      loadSchedules();
+    }
+
+    // MCP Connectors
+    async function loadMCP() {
+      const container = document.getElementById('mcpCardsContainer');
+      try {
+        const res = await fetch('/api/mcp/servers', {
+          headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        const servers = await res.json();
+        container.innerHTML = '';
+        servers.forEach(s => {
+          const card = document.createElement('div');
+          card.className = 'p-4 bg-slate-900 border border-border rounded-xl space-y-2';
+          card.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                <i data-lucide="plug" class="w-3.5 h-3.5 text-amber-400"></i> ${s.name}
+              </span>
+              <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded ${s.active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-500'}">
+                ${s.active ? 'Active' : 'Standby'}
+              </span>
+            </div>
+            <div class="text-[11px] text-slate-400 font-mono">Transport: ${s.transport.toUpperCase()}</div>
+            <div class="text-[11px] text-slate-300">
+              <span class="text-slate-500 font-semibold">Exposed Tools:</span>
+              <div class="flex flex-wrap gap-1 mt-1">
+                ${s.discovered_tools.map(t => `<span class="bg-surface px-1.5 py-0.5 rounded text-[10px] font-mono text-amber-300">${t}</span>`).join('')}
+              </div>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+      } catch (e) {
+        container.innerHTML = '<div class="text-rose-400 text-xs">Failed to load MCP servers.</div>';
+      }
+      updateIcons();
+    }
+
+    // Dev Preview
+    function changePreviewFrame(url) {
+      document.getElementById('previewIframe').src = url;
+    }
+    function refreshPreviewFrame() {
+      const iframe = document.getElementById('previewIframe');
+      iframe.src = iframe.src;
+    }
+
+    function initDashboard() {
+      renderAttachedSkills();
+      loadSchedules();
+      loadMCP();
+      updateIcons();
+    }
+
+    // On Load
+    document.addEventListener('DOMContentLoaded', () => {
+      checkAuth();
+      updateIcons();
+    });
+  </script>
+</body>
+</html>

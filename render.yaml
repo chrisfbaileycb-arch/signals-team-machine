@@ -1,0 +1,27 @@
+# ===============================================
+# Render Blueprint Specification for Signals Team Platform
+# ===============================================
+services:
+  - type: web
+    name: signals-team
+    runtime: docker
+    plan: starter
+    region: oregon
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: APP_PASSWORD
+        generateValue: false
+        sync: false
+        # Set your secret password in the Render dashboard:
+        # e.g. "MySuperSecretPassword2026!"
+      - key: DATA_DIR
+        value: /app/data
+      - key: CREWAI_TELEMETRY_OPT_OUT
+        value: "true"
+      - key: TOKEN_EXPIRY_HOURS
+        value: "72"
+    disk:
+      name: crewai-platform-data
+      mountPath: /app/data
+      sizeGB: 5
